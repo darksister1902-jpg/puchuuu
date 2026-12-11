@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Code Sunflowers</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #09090b;
+    }
+    canvas { max-width: 100%; height: auto; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="sunflowers" width="600" height="750"></canvas>
+  <script>
+    const canvas = document.getElementById("sunflowers");
+    const ctx = canvas.getContext("2d");
+    const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+    function drawStemAndLeaves(stemX, stemY, baseX, baseY, scale, tilt) {
+      ctx.save();
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(stemX, stemY);
+      ctx.quadraticCurveTo(
+        (stemX + baseX) / 2 + tilt * 40,
+        (stemY + baseY) / 2,
+        baseX,
+        baseY
+      );
+      ctx.strokeStyle = "#2f5d24";
+      ctx.lineWidth = 10 * scale;
+      ctx.stroke();
+
+      [0.45, 0.7].forEach((t, idx) => {
+        const lx = stemX + (baseX - stemX) * t;
+        const ly = stemY + (baseY - stemY) * t;
+        const dir = idx % 2 === 0 ? -1 : 1;
+
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(dir * 0.65 + tilt * 0.3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(dir * 45 * scale, -25 * scale, dir * 85 * scale, 10 * scale);
+        ctx.quadraticCurveTo(dir * 40 * scale, 28 * scale, 0, 0);
+        ctx.fillStyle = idx % 2 === 0 ? "#3b732c" : "#2b5720";
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawSunflower({ x, y, radius, petals, seeds, tilt }) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      const layers = [
+        { count: petals, len: radius * 1.15, wid: radius * 0.24, color: "#eab308" },
+        { count: petals, len: radius * 0.95, wid: radius * 0.2, color: "#facc15" },
+      ];
+
+      layers.forEach((layer, layerIdx) => {
+        const offsetAngle = layerIdx === 1 ? Math.PI / layer.count : 0;
+        for (let i = 0; i < layer.count; i++) {
+          const angle = (i * 2 * Math.PI) / layer.count + offsetAngle;
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(layer.len * 0.55, -layer.wid, layer.len, 0);
+          ctx.quadraticCurveTo(layer.len * 0.55, layer.wid, 0, 0);
+          ctx.fillStyle = layer.color;
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius * 0.48, 0, Math.PI * 2);
+      ctx.fillStyle = "#3b1d0e";
+      ctx.fill();
+
+      const maxDiskRadius = radius * 0.45;
+      for (let n = 0; n < seeds; n++) {
+        const r = maxDiskRadius * Math.sqrt(n / seeds);
+        const theta = n * GOLDEN_ANGLE;
+        ctx.beginPath();
+        ctx.arc(r * Math.cos(theta), r * Math.sin(theta), Math.max(1.2, radius * 0.022), 0, Math.PI * 2);
+        ctx.fillStyle = n % 3 === 0 ? "#92400e" : "#713f12";
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.fillStyle = "#09090b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const bouquetBase = { x: 300, y: 690 };
+    const flowers = [
+      { x: 300, y: 230, radius: 85, petals: 28, seeds: 220, tilt: -0.05 },
+      { x: 435, y: 310, radius: 68, petals: 24, seeds: 170, tilt: 0.22 },
+      { x: 215, y: 445, radius: 56, petals: 22, seeds: 140, tilt: -0.25 },
+      { x: 425, y: 485, radius: 52, petals: 20, seeds: 120, tilt: 0.18 },
+    ];
+
+    flowers.forEach((f) =>
+      drawStemAndLeaves(f.x, f.y + f.radius * 0.4, bouquetBase.x, bouquetBase.y, f.radius / 70, f.tilt)
+    );
+    flowers.forEach(drawSunflower);
+  </script>
+</body>
+</html>
